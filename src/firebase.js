@@ -1,13 +1,14 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore, doc, getDoc, setDoc } from "firebase/firestore";
 
+// Acá llamamos a las variables seguras que creamos en el archivo .env
 const firebaseConfig = {
-  apiKey: "AIzaSyCYd1VnM6vmiq8UhJicuQzIBnSGET7hk2k",
-  authDomain: "economiahogar.firebaseapp.com",
-  projectId: "economiahogar",
-  storageBucket: "economiahogar.firebasestorage.app",
-  messagingSenderId: "337945797387",
-  appId: "1:337945797387:web:e5b59df75c4c9c54b5b80e"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
 const app = initializeApp(firebaseConfig);
@@ -24,6 +25,7 @@ export async function loadData() {
     }
     return null;
   } catch (e) {
+    console.error("Error cargando datos de Firebase:", e);
     return null;
   }
 }
@@ -32,5 +34,7 @@ export async function saveData(data) {
   try {
     const ref = doc(db, "economia", STORAGE_KEY);
     await setDoc(ref, { value: JSON.stringify(data) });
-  } catch (e) {}
+  } catch (e) {
+    console.error("Error guardando datos en Firebase:", e);
+  }
 }
