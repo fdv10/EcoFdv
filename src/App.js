@@ -8,7 +8,7 @@ const METS = ["Efectivo","Debito","Credito","Transferencia","Billetera virtual"]
 const PRIORIDAD = ["Alta","Media","Baja"];
 const PRIOCOLOR = {Alta:"#ef4444",Media:"#f59e0b",Baja:"#10b981"};
 const MES_ACTUAL = new Date().toISOString().substring(0,7);
-const PIN_CORRECTO = "1234";
+const PIN_CORRECTO = process.env.REACT_APP_PIN || "1234";
 const APP_NAME = "Economia del Yermo";
 const P1_NAME  = "Feli";
 const P2_NAME  = "Rula";
@@ -216,8 +216,25 @@ function PinLock({onOk}){
   useEffect(()=>{
     const bl=sessionStorage.getItem("ef_bl"); if(bl){ const r=parseInt(bl)-Date.now(); if(r>0){setBloq(true);setCd(Math.ceil(r/1000));}else sessionStorage.removeItem("ef_bl"); }
   },[]);
-  useEffect(()=>{ if(!bloq||cd<=0) return; const t=setTimeout(()=>{ setCd(c=>{ if(c<=1){setBloq(false);setIntentos(0);sessionStorage.removeItem("ef_bl");return 0;} return c-1; }); },1000); return ()=>clearTimeout(t); },[bloq,cd]);
-  useEffect(()=>{ if(pin.length===PIN_CORRECTO.length){ if(pin===PIN_CORRECTO){sessionStorage.setItem("ef_auth","1");onOk();}else{ const ni=intentos+1;setIntentos(ni);setErr(true);setPin("");setTimeout(()=>setErr(false),1000);if(ni>=5){const h=Date.now()+30000;sessionStorage.setItem("ef_bl",String(h));setBloq(true);setCd(30);} } } },[pin]);
+  useEffect(()=>{
+    if(!bloq||cd<=0) return;
+    const t=setTimeout(()=>{ 
+      setCd(c=>{ 
+        if(c<=1){setBloq(false);setIntentos(0);sessionStorage.removeItem("ef_bl");return 0;} 
+        return c-1; 
+      }); 
+    },1000); 
+    return ()=>clearTimeout(t);
+  },[bloq,cd]);
+  useEffect(()=>{
+    if(pin.length===PIN_CORRECTO.length){
+      if(pin===PIN_CORRECTO){sessionStorage.setItem("ef_auth","1");onOk();}
+      else{
+        const ni=intentos+1;setIntentos(ni);setErr(true);setPin("");setTimeout(()=>setErr(false),1000);
+        if(ni>=5){const h=Date.now()+30000;sessionStorage.setItem("ef_bl",String(h));setBloq(true);setCd(30);}
+      }
+    }
+  },[pin]);
 
   const teclas=[["1","2","3"],["4","5","6"],["7","8","9"],["","0","del"]];
   return(
@@ -227,9 +244,9 @@ function PinLock({onOk}){
         <div style={{fontSize:20,fontWeight:800,color:T.text,marginBottom:4}}>Economia Familiar</div>
         <div style={{fontSize:12,color:T.text3,marginBottom:28}}>Ingresa tu PIN para continuar</div>
         <div style={{display:"flex",gap:12,justifyContent:"center",marginBottom:28}}>
-          {Array.from({length:PIN_CORRECTO.length}).map((_,i)=>(
+          {Array.from({length:PIN_CORRECTO.length}).map((_,i)=>
             <div key={i} style={{width:14,height:14,borderRadius:"50%",background:err?"#ef4444":pin.length>i?"#6366f1":"#e2e8f0",border:`2px solid ${err?"#ef4444":pin.length>i?"#6366f1":"#cbd5e1"}`,transition:"all .15s",transform:err?"scale(1.3)":"scale(1)"}}/>
-          ))}
+          )}
         </div>
         {bloq?(
           <div style={{background:"#fef2f2",border:"1px solid #fecaca",borderRadius:12,padding:"16px",marginBottom:8}}>
@@ -241,12 +258,12 @@ function PinLock({onOk}){
           <>
             {err&&<div style={{fontSize:12,color:"#ef4444",marginBottom:12,fontWeight:600}}>PIN incorrecto — {5-intentos} intentos</div>}
             <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
-              {teclas.flat().map((t,i)=>(
+              {teclas.flat().map((t,i)=>
                 <button key={i} onClick={()=>{ if(!t&&t!=="0") return; if(t==="del"){setPin(p=>p.slice(0,-1));}else if(pin.length<PIN_CORRECTO.length){setPin(p=>p+t);}}}
                   style={{padding:"16px 8px",fontSize:t==="del"?16:20,fontWeight:700,background:t?"#f8fafc":"transparent",border:t?"1px solid #e2e8f0":"none",borderRadius:12,color:t==="del"?"#ef4444":t?T.text:"transparent",cursor:t?"pointer":"default",fontFamily:"inherit",transition:"background .1s"}}>
                   {t==="del"?"⌫":t}
                 </button>
-              ))}
+              )}
             </div>
           </>
         )}
@@ -606,7 +623,7 @@ function TabIngresos({data,update,persona,mesVer,usd}){
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
             {[0,1].map(p=><Met key={p} label={n[p]} value={fmt(tots[p])} sub={total>0?(tots[p]/total*100).toFixed(0)+"%":null} color={p===0?T.accent:T.green}/>)}
           </div>
-          <div style={{textAlign:"center",padding:"14px",background:"linear-gradient(135deg,#ecfdf5,#d1fae5)",borderRadius:12,border:"1px solid #a7f3d0"}}>
+          <div style={{textAlign:"center",padding:"14px",background:`linear-gradient(135deg,#ecfdf5,#d1fae5)`,borderRadius:12,border:"1px solid #a7f3d0"}}>
             <div style={{fontSize:11,color:T.text3,marginBottom:2}}>Total familiar</div>
             <div style={{fontSize:26,fontWeight:800,color:T.green}}>{fmt(total)}</div>
             {usdRef>0&&<div style={{fontSize:12,color:T.text2,marginTop:2}}>{fmtU(total/usdRef)}</div>}
@@ -732,7 +749,7 @@ function TabTenencias({data,update,persona,mesVer,usd}){
       </Card>
       {patrTotal>0&&(
         <Card title="Patrimonio familiar">
-          <div style={{textAlign:"center",padding:"14px",background:"linear-gradient(135deg,#ecfdf5,#d1fae5)",borderRadius:12,border:"1px solid #a7f3d0",marginBottom:12}}>
+          <div style={{textAlign:"center",padding:"14px",background:`linear-gradient(135deg,#ecfdf5,#d1fae5)`,borderRadius:12,border:"1px solid #a7f3d0",marginBottom:12}}>
             <div style={{fontSize:11,color:T.text3,marginBottom:2}}>Patrimonio total</div>
             <div style={{fontSize:26,fontWeight:800,color:T.green}}>{fmt(patrTotal)}</div>
             {usdRef>0&&<div style={{fontSize:13,color:T.text2,marginTop:2,fontWeight:700}}>{fmtU(patrTotal/usdRef)}</div>}
